@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDoカレンダー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .calendar-section, .todo-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+        
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-header button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        
+        .calendar-header button:hover {
+            background: #5568d3;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            color: #667eea;
+        }
+        
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+            position: relative;
+        }
+        
+        .day:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+        
+        .day.other-month {
+            color: #ccc;
+        }
+        
+        .day.today {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .day.selected {
+            background: #764ba2;
+            color: white;
+            border-color: #764ba2;
+        }
+        
+        .day.has-todos::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            width: 6px;
+            height: 6px;
+            background: #ff6b6b;
+            border-radius: 50%;
+        }
+        
+        .todo-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .todo-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+        
+        .todo-input button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        
+        .todo-input button:hover {
+            background: #5568d3;
+        }
+        
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .todo-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .todo-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .todo-item.completed {
+            opacity: 0.6;
+        }
+        
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+        }
+        
+        .todo-text {
+            flex: 1;
+        }
+        
+        .todo-date {
+            color: #667eea;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .delete-btn:hover {
+            background: #ff5252;
+        }
+        
+        .selected-date-info {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📅 ToDoカレンダー</h1>
+            <p>日付を選んでタスクを管理しよう</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="calendar-section">
+                <h2 class="section-title">カレンダー</h2>
+                <div class="calendar-header">
+                    <button onclick="prevMonth()">◀ 前月</button>
+                    <span id="currentMonth"></span>
+                    <button onclick="nextMonth()">次月 ▶</button>
+                </div>
+                <div class="calendar-grid" id="calendar"></div>
+            </div>
+            
+            <div class="todo-section">
+                <h2 class="section-title">ToDoリスト</h2>
+                <div class="selected-date-info" id="selectedDateInfo">
+                    日付を選択してください
+                </div>
+                <div class="todo-input">
+                    <input type="text" id="todoInput" placeholder="新しいタスクを入力...">
+                    <button onclick="addTodo()">追加</button>
+                </div>
+                <div class="todo-list" id="todoList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let todos = {};
+        
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            document.getElementById('currentMonth').textContent = 
+                `${year}年 ${month + 1}月`;
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+            
+            const dayHeaders = ['日', '月', '火', '水', '木', '金', '土'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day-header';
+                header.textContent = day;
+                calendar.appendChild(header);
+            });
+            
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const day = document.createElement('div');
+                day.className = 'day other-month';
+                day.textContent = daysInPrevMonth - i;
+                calendar.appendChild(day);
+            }
+            
+            const today = new Date();
+            for (let i = 1; i <= daysInMonth; i++) {
+                const day = document.createElement('div');
+                day.className = 'day';
+                day.textContent = i;
+                
+                const dateStr = `${year}-${month + 1}-${i}`;
+                
+                if (year === today.getFullYear() && 
+                    month === today.getMonth() && 
+                    i === today.getDate()) {
+                    day.classList.add('today');
+                }
+                
+                if (year === selectedDate.getFullYear() && 
+                    month === selectedDate.getMonth() && 
+                    i === selectedDate.getDate()) {
+                    day.classList.add('selected');
+                }
+                
+                if (todos[dateStr] && todos[dateStr].length > 0) {
+                    day.classList.add('has-todos');
+                }
+                
+                day.onclick = () => selectDate(year, month, i);
+                calendar.appendChild(day);
+            }
+        }
+        
+        function selectDate(year, month, day) {
+            selectedDate = new Date(year, month, day);
+            renderCalendar();
+            renderTodos();
+            updateSelectedDateInfo();
+        }
+        
+        function updateSelectedDateInfo() {
+            const year = selectedDate.getFullYear();
+            const month = selectedDate.getMonth() + 1;
+            const day = selectedDate.getDate();
+            document.getElementById('selectedDateInfo').textContent = 
+                `${year}年${month}月${day}日のタスク`;
+        }
+        
+        function getDateString(date) {
+            return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+        }
+        
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            
+            if (text === '') return;
+            
+            const dateStr = getDateString(selectedDate);
+            
+            if (!todos[dateStr]) {
+                todos[dateStr] = [];
+            }
+            
+            todos[dateStr].push({
+                text: text,
+                completed: false,
+                id: Date.now()
+            });
+            
+            input.value = '';
+            renderCalendar();
+            renderTodos();
+        }
+        
+        function renderTodos() {
+            const dateStr = getDateString(selectedDate);
+            const todoList = document.getElementById('todoList');
+            todoList.innerHTML = '';
+            
+            if (!todos[dateStr] || todos[dateStr].length === 0) {
+                todoList.innerHTML = '<p style="text-align: center; color: #999;">タスクがありません</p>';
+                return;
+            }
+            
+            todos[dateStr].forEach((todo, index) => {
+                const item = document.createElement('div');
+                item.className = 'todo-item' + (todo.completed ? ' completed' : '');
+                
+                item.innerHTML = `
+                    <input type="checkbox" ${todo.completed ? 'checked' : ''} 
+                           onchange="toggleTodo(${index})">
+                    <span class="todo-text">${todo.text}</span>
+                    <button class="delete-btn" onclick="deleteTodo(${index})">削除</button>
+                `;
+                
+                todoList.appendChild(item);
+            });
+        }
+        
+        function toggleTodo(index) {
+            const dateStr = getDateString(selectedDate);
+            todos[dateStr][index].completed = !todos[dateStr][index].completed;
+            renderTodos();
+        }
+        
+        function deleteTodo(index) {
+            const dateStr = getDateString(selectedDate);
+            todos[dateStr].splice(index, 1);
+            renderCalendar();
+            renderTodos();
+        }
+        
+        function prevMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+        
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+        
+        document.getElementById('todoInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        });
+        
+        renderCalendar();
+        updateSelectedDateInfo();
+        renderTodos();
+    </script>
+</body>
+</html>
